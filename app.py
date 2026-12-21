@@ -150,7 +150,7 @@ def login():
     return head("<h2>أهلا بيك تاني 👑</h2><div class='card'><form method='POST'><input name='email' placeholder='إيميلك'><input name='password' type='password' placeholder='كلمة السر'><br><button class='btn btn-gold'>دخول</button></form></div>")
 @app.route("/logout")
 def logout(): session.clear(); return redirect("/")
-@app.route("/scan")
+@app.route("/scan", methods=["GET", "POST"])
 def scan():
     r=need()
     if r: return r
