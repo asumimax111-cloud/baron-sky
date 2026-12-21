@@ -152,11 +152,11 @@ def login():
 def logout(): session.clear(); return redirect("/")
 @app.route("/scan", methods=["GET", "POST"])
 def scan():
+        url=request.values.get("url","http://127.0.0.1:6001")
     
+    score, reasons = deep_scan(url)
+    reasons="<br>✅ ".join(reasons)
     
-    url=request.args.get("url","http://127.0.0.1:6001")
-    score=85
-    reasons="تم الفحص بنجاح"
     HISTORY.setdefault(session.get("user","guest"),[]).append((datetime.datetime.now().strftime("%H:%M"), url, f"{score}/100"))
     return head(f"<div class='card gold'><div style='font-size:50px;color:#22c55e'>{score}/100 ✅</div><h2>مبروك، موقعك نضيف!</h2><p>{url}</p><p>{reasons}</p></div>")
 @app.route("/shield")
