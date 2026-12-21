@@ -152,8 +152,8 @@ def login():
 def logout(): session.clear(); return redirect("/")
 @app.route("/scan", methods=["GET", "POST"])
 def scan():
-    r=need()
-    if r: return r
+    
+    
     url=request.args.get("url","http://127.0.0.1:6001")
     if not request.args.get("owner"): return head("<div class='card'><h2>🚨 علم على 'أنا صاحب الموقع' أول</h2></div>")
     score, reasons = deep_scan(url)
