@@ -152,7 +152,7 @@ def login():
 def logout(): session.clear(); return redirect("/")
 @app.route("/scan", methods=["GET", "POST"])
 def scan():
-        url=request.values.get("url","http://127.0.0.1:6001")
+    url=request.values.get("url","http://127.0.0.1:6001")
     
     score, reasons = deep_scan(url)
     reasons="<br>✅ ".join(reasons)
