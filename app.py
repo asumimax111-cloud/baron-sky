@@ -155,8 +155,7 @@ def scan():
     
     
     url=request.args.get("url","http://127.0.0.1:6001")
-    if not request.args.get("owner"): return head("<div class='card'><h2>🚨 علم على 'أنا صاحب الموقع' أول</h2></div>")
-    score, reasons = deep_scan(url)
+    
     HISTORY.setdefault(session["user"],[]).append((datetime.datetime.now().strftime("%H:%M"), url, f"{score}/100"))
     return head(f"<div class='card gold'><div style='font-size:50px;color:#22c55e'>{score}/100 ✅</div><h2>مبروك، موقعك نضيف!</h2><p>{url}</p><p>{reasons}</p></div>")
 @app.route("/shield")
