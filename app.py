@@ -7,10 +7,10 @@ USERS={}; HISTORY={}; MESSAGES=[]
 WHATSAPP="249908797264"; EMAIL="baronsky.sd@gmail.com"
 def hp(p): return hashlib.sha256(p.encode()).hexdigest()
 CSS="<style>body{margin:0;background:#050B1E;color:#fff;font-family:sans-serif;text-align:center;padding:0 14px 90px}body.light{background:#F6F7FF;color:#0A1430}.card{background:rgba(255,255,255,0.08);border:1px solid #ffffff22;border-radius:20px;padding:18px;margin:14px auto;max-width:520px;text-align:right}body.light .card{background:#fff}.card.gold{border:1px solid #FFD700}.btn{width:100%;padding:14px;border:none;border-radius:14px;font-weight:bold;font-size:16px}input,textarea,select{width:100%;padding:14px;border-radius:14px;border:1px solid #333;background:#0A1430;color:#fff;margin:6px 0}body.light input,body.light textarea,body.light select{background:#fff;color:#000}.btn-gold{background:#FFD700}.btn-blue{background:#00BFFF}.btn-green{background:#25D366}.btn-white{background:#fff}.nav{position:fixed;bottom:0;left:0;right:0;background:#080F28;display:flex;padding:10px;max-width:520px;margin:auto}body.light .nav{background:#fff}.nav a{flex:1;color:#B9C6FF;text-decoration:none;font-size:12px}</style><script>function t(){document.body.classList.toggle('light');localStorage.setItem('th',document.body.classList.contains('light')?'l':'d')}window.onload=function(){if(localStorage.getItem('th')=='l')document.body.classList.add('light')}</script>"
+nav = "<div style='display:none'>;bottom:0;left:0;right:0;background:#111;display:flex;justify-content:space-around;padding:6px 2px;font-size:12px'><a href='/' style='color:white;text-decoration:none;text-align:center;line-height:1.2'>🏠<br>الرئيسية</a><a href='/shield' style='color:white;text-decoration:none;text-align:center;line-height:1.2'>🛡️<br>الدرع</a><a href='/history' style='color:white;text-decoration:none;text-align:center;line-height:1.2'>📊<br>فحوصاتي</a><a href='/contact' style='color:white;text-decoration:none;text-align:center;line-height:1.2'>📞<br>تواصل</a><a href='#' style='color:white;text-decoration:none;text-align:center;line-height:1.2'>🌙<br>مظهر</a></div>"
 def head(t, a="home"):
     u=session.get("user","")
     top=f"<div style='max-width:520px;margin:auto;display:flex;justify-content:space-between;padding:14px 0'><div style='display:flex;align-items:center;gap:8px'><div style='font-size:34px;line-height:1'>🦅</div><div style='line-height:0.9;text-align:right'><b style='font-size:30px;letter-spacing:1px'>BARON <span style='color:#FFD700'>SKY</span> 🛡️</b><br><small style='color:#B9C6FF;font-size:11px'>حارسك الشخصي 👑</small></div></div><div><a href='/logout' style='color:#FFD700'>خروج</a></div></div>" if u else f"<div style='max-width:520px;margin:auto;display:flex;justify-content:space-between;padding:14px 0'><div style='display:flex;align-items:center;gap:8px'><div style='font-size:34px;line-height:1'>🦅</div><div style='line-height:0.9;text-align:right'><b style='font-size:30px;letter-spacing:1px'>BARON <span style='color:#FFD700'>SKY</span> 🛡️</b><br><small style='color:#B9C6FF;font-size:11px'>حارسك الشخصي 👑</small></div></div><div><a href='/login' style='color:#FFD700'>دخول</a></div></div>"
-    nav=f"<div class='nav'><a href='/'>🏠 الرئيسية</a><a href='/shield'>🛡️ الدرع</a><a href='/dashboard'>📊فحوصاتي</a><a href='<div class='card'><h3>فحص ملف - جديد</h3><form action='/upload' method='POST' enctype='multipart/form-data'><input type='file' name='file' required><button class='btn btn-blue'>ارفع وافحص الملف</button></form></div><div class='card'><a href='/history'><button class='btn btn-blue'>فحوصاتي - قاعدة البيانات</button></a></div><br><a href='/contact'>📞تواصل</a><a href='javascript:t()' style='font-size:11px'>☀️ / 🌙</a></div>"
     return f"<html dir='rtl'><head><meta name='viewport' content='width=device-width, initial-scale=1'>{CSS}</head><body>{top}{t}{nav}</body></html>"
 def need():
     if "user" not in session: return redirect("/login")
@@ -24,29 +24,43 @@ def init_db():
     c.commit(); c.close()
 init_db()
 def deep_scan(url):
-    if not url.startswith("http"): url = "http://" + url
+    import socket, ssl, urllib.request, re, ipaddress
+    from urllib.parse import urlparse
     score = 100; reasons = []
-    c = sqlite3.connect(DB); r = c.execute("SELECT score,reason FROM scans WHERE url=?", (url,)).fetchone(); c.close()
-    if r: return r[0], "من قاعدة بياناتنا: " + r[1]
-    bad = ["login","verify","free-money","gift","wallet","confirm","secure-update",".tk",".ml","bit.ly"]
-    for b in bad:
-        if b in url.lower(): score -= 10; reasons.append(f"كلمة مشبوهة: {b}")
+    u = url.strip()
+    if not u.startswith('http'): u = 'http://' + u
+    p2 = urlparse(u); host = p2.netloc.lower(); path = (p2.path+p2.query).lower()
+    if p2.scheme != 'https': score -= 20; reasons.append('ما فيه https - ما آمن')
+    else:
+        try:
+            ctx = ssl.create_default_context(); s = socket.create_connection((host, 443), timeout=5); ss = ctx.wrap_socket(s, server_hostname=host); ss.getpeercert(); ss.close(); reasons.append('عندو شهادة SSL شغالة')
+        except Exception: score -= 15; reasons.append('شهادة SSL فيها مشكلة او منتهية')
+    short = ['bit.ly','tinyurl','t.co','goo.gl','is.gd','cutt.ly','rebrand.ly']
+    if any(x in host for x in short): score -= 15; reasons.append('رابط مختصر - مخفي')
+    bad = ['free-money','free','login','verify','account','bank','gift','win','prize','crypto','airdrop','password','secure','update']
+    for w in bad:
+        if w in host+path: score -= 7; reasons.append(f'كلمة مشبوهة: {w}')
+    try: ipaddress.ip_address(host.split(':')[0]); score -= 20; reasons.append('الرابط IP ما اسم موقع - خطير جدا')
+    except: pass
+    if '@' in u: score -= 15; reasons.append('فيه @ - بيخفي الموقع الحقيقي')
+    if len(u) > 80: score -= 5; reasons.append('رابط طويل شديد')
+    if host.count('.') > 3: score -= 10; reasons.append('نطاقات فرعية كتيرة - تمويه')
     try:
-        res = requests.get(url, timeout=5, headers={"User-Agent":"Mozilla/5.0"})
-        soup = BeautifulSoup(res.text, "html.parser")
-        if soup.find("input", {"type":"password"}): score -= 25; reasons.append("فيه نموذج بيطلب كلمة سر!")
-        if len(res.history) > 1: score -= 15; reasons.append("بيحولك لرابط تاني")
-    except: reasons.append("ما قدرنا نفتح الصفحة")
+        req = urllib.request.Request(u, headers={'User-Agent':'Mozilla/5.0'}, method='HEAD'); r = urllib.request.urlopen(req, timeout=5)
+        if r.geturl() != u: score -= 10; reasons.append('بيحولك لموقع تاني')
+        else: reasons.append('الرابط شغال وبيفتح')
+    except Exception: score -= 10; reasons.append('الرابط ما بيفتح او محجوب')
     score = max(0, min(100, score))
-    if not reasons: reasons = ["الرابط نظيف"]
-    c = sqlite3.connect(DB); c.execute("INSERT OR REPLACE INTO scans VALUES(?,?,?,?)", (url, score, " | ".join(reasons), datetime.now().strftime("%H:%M"))); c.commit(); c.close()
-    return score, " | ".join(reasons)
+    if score >= 85: reasons.insert(0, 'آمن - فحص عميق حقيقي')
+    elif score >= 60: reasons.insert(0, 'حذر - فيه علامات مشبوهة')
+    else: reasons.insert(0, 'خطير - ما تدخل وما تكتب بياناتك')
+    return score, reasons
 
-@app.route("/")
+@app.route('/')
 def home():
     if "user" not in session:
-        return head("<h2 style='font-size:32px'>هل موقعك آمن؟<br><span style='color:#FFD700'>بارون يعرف في 10 ثواني</span></h2><div class='card gold'><h3>🛡️ SKY SHIELD</h3><p>سطر واحد في موقعك، وبارون بيصد أي هجمة لايف</p></div><div class='card'><a href='/signup'><button class='btn btn-gold'>📝 سجل حسابك مجاني</button></a><br><br><a href='/login'><button class='btn btn-white'>عندي حساب - دخول</button></a></div><div class='card'><h3>📞 مساعدة</h3><a href='/contact'><button class='btn btn-blue'>تواصل معنا</button></a></div>")
-    return head(f"<h2>أهلا بيك يا {session.get('name')} 👋</h2><div class='card'><form action='/scan'><input name='url' value='http://127.0.0.1:6001'><label><input type='checkbox' name='owner' checked style='width:auto'> ✅ أنا صاحب الموقع</label><br><br><button class='btn btn-gold'>🔍 افحص الان</button></form></div><div class='card'><a href='/complaint'><button class='btn btn-blue'>📩 <div style='background:#1a1a2e;border:1px solid #333;padding:15px;border-radius:15px;margin:15px 0'><h3>📁 فحص ملف - جديد</h3><form action='/upload' method='POST' enctype='multipart/form-data'><input type='file' name='file' required style='color:white'><br><br><button style='background:#00bfff;color:black;padding:12px;width:100%;border-radius:10px;font-weight:bold'>ارفع وافحص الملف</button></form></div>ابعت شكوى - للأعضاء بس</button></a></div>")
+        return head("<div style='display:flex;justify-content:space-around;background:#111;padding:8px 2px;font-size:13px;border-radius:12px;margin:10px'><a href='/' style='color:white;text-decoration:none;text-align:center'>🏠<br>الرئيسية</a><a href='/shield' style='color:white;text-decoration:none;text-align:center'>🛡️<br>الدرع</a><a href='/history' style='color:white;text-decoration:none;text-align:center'>📊<br>فحوصاتي</a><a href='/contact' style='color:white;text-decoration:none;text-align:center'>📞<br>تواصل</a><a href='#' style='color:white;text-decoration:none;text-align:center'>🌙<br>مظهر</a></div>" + "<h2 style='font-size:32px'>هل موقعك آمن؟<br><span style='color:#FFD700'>بارون يعرف في 10 ثواني</span></h2><div class='card gold'><h3>🛡️ SKY SHIELD</h3><p>سطر واحد في موقعك، وبارون بيصد أي هجمة لايف</p></div><div class='card'><a href='/signup'><button class='btn btn-gold'>📝 سجل حسابك مجاني</button></a><br><br><a href='/login'><button class='btn btn-white'>عندي حساب - دخول</button></a></div><div style='background:#1a1a2e;border:2px solid #ffd700;padding:20px;border-radius:20px;margin:15px 0'><h2 style='text-align:center'>🔍 افحص رابطك هنا</h2><form action='/scan' method='POST'><input name='url' placeholder='الصق الرابط هنا - مثال: https://google.com' style='width:100%;padding:14px;border-radius:10px;font-size:16px' required><br><br><button style='background:#ffd700;color:black;padding:14px;width:100%;border-radius:10px;font-weight:bold;font-size:17px'>افحص الان 🚀</button></form><div class='card'><h3>📞 مساعدة</h3><a href='/contact'><button class='btn btn-blue'>تواصل معنا</button></a></div>")
+    return head(f"<h2>أهلا بيك يا {session.get('name')} 👋</h2><div class='card'><form action='/scan'><input name='url' value='http://127.0.0.1:6001'><label><input type='checkbox' name='owner' checked style='width:auto'> ✅ أنا صاحب الموقع</label><br><br><button class='btn btn-gold'>🔍 افحص الان</button></form><br><div style='background:#1a1a2e;border:1px solid #333;padding:15px;border-radius:15px;margin:15px 0'><h3>📁 فحص ملف - جديد</h3><form action='/upload' method='POST' enctype='multipart/form-data'><input type='file' name='file' required style='color:white'><br><br><button style='background:#00bfff;color:black;padding:12px;width:100%;border-radius:10px;font-weight:bold'>ارفع وافحص الملف</button></form></div><div style='background:#1a1a2e;border:1px solid #333;padding:15px;border-radius:15px;margin:15px 0'><a href='/complaint' style='display:block;background:#00bfff;color:black;padding:12px;text-align:center;border-radius:10px;font-weight:bold'>📩 ابعت شكوى - للأعضاء بس</a></div><br><br></div><div class='card'><a href='/complaint'><button class='btn btn-blue'>📩 ابعت شكوى - للأعضاء بس</button></a></div>")
 @app.route("/signup", methods=["GET","POST"])
 def signup():
     if request.method=="POST":
@@ -71,8 +85,9 @@ def scan():
     if r: return r
     url=request.args.get("url","http://127.0.0.1:6001")
     if not request.args.get("owner"): return head("<div class='card'><h2>🚨 علم على 'أنا صاحب الموقع' أول</h2></div>")
-    HISTORY.setdefault(session["user"],[]).append((datetime.datetime.now().strftime("%H:%M"), url, "100/100"))
-    return head(f"<div class='card gold'><div style='font-size:50px;color:#22c55e'>100/100 ✅</div><h2>مبروك، موقعك نضيف!</h2><p>{url}</p></div>")
+    HISTORY.setdefault(session["user"],[]).append((datetime.datetime.datetime.now().strftime("%H:%M"), url, f"{score}/100"))
+    score, reasons = deep_scan(url)
+    return head(f"<div class='card gold'><div style='font-size:50px;color:#22c55e'>{score}/100 ✅</div><h2>مبروك، موقعك نضيف!</h2><p>{url}</p><p>{reasons}</p></div>")
 @app.route("/shield")
 def shield():
     r=need()
@@ -93,8 +108,9 @@ def complaint():
     if r: return redirect("/login")
     if request.method=="POST":
         typ=request.form.get("type","شكوى"); msg=request.form.get("msg","")
-        MESSAGES.append((datetime.datetime.now().strftime("%H:%M"), session.get("name"), typ, msg))
-        return head(f"<div class='card gold'><h2>✅ وصلت يا {session.get('name')}!</h2><p>شكواك: {typ} - وصلت</p></div>", "contact")
+        MESSAGES.append((datetime.datetime.datetime.now().strftime("%H:%M"), session.get("name"), typ, msg))
+        score, reasons = deep_scan(url)
+    return head(f"<div class='card gold'><h2>✅ وصلت يا {session.get('name')}!</h2><p>شكواك: {typ} - وصلت</p></div>", "contact")
     return head(f"<h2>📩 شكوى - للأعضاء بس يا {session.get('name')}</h2><div class='card'><form method='POST'><select name='type'><option>شكوى - فحص غلط</option><option>شكوى - التطبيق وقف</option><option>اقتراح - فكرة جديدة</option></select><textarea name='msg' placeholder='اكتب شكواك هنا...' rows='4'></textarea><button class='btn btn-gold'>ابعت الشكوى</button></form></div>", "contact")
 
 @app.route("/upload", methods=["POST"])
@@ -110,7 +126,7 @@ def upload():
         if f.filename.lower().endswith((".apk",".exe",".bat")): score-=20; reasons.append("ملف تنفيذي")
         if b"eval(" in data or b"base64" in data: score-=20; reasons.append("فيه كود مشفر")
         if not reasons: reasons.append("ما لقينا كود ضار")
-        c=sqlite3.connect(DB); c.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?)",(h,f.filename,score,datetime.now().strftime("%H:%M"))); c.commit(); c.close()
+        c=sqlite3.connect(DB); c.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?)",(h,f.filename,score,datetime.datetime.datetime.now().strftime("%H:%M"))); c.commit(); c.close()
     return head("فحص ملف")+f"<div class='card'><h2>{f.filename}</h2><div style='font-size:40px'>{score}/100</div><p>{' | '.join(reasons)}</p><p>البصمة: {h[:16]}...</p><a href='/dash'><button class='btn btn-gold'>رجوع</button></a></div>"
 @app.route("/history")
 def history():
