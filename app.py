@@ -29,14 +29,14 @@ VT_KEY = os.environ.get("VT_API_KEY","")
 
 def check_virustotal(url):
     try:
-        if not VT_KEY: return (0, None)
+        if not VT_KEY: return (0, "VirusTotal: المفتاح ما موجود في Render - راجع Environment")
         uid = base64.urlsafe_b64encode(url.encode()).decode().strip("=")
         r = requests.get(f"https://www.virustotal.com/api/v3/urls/{uid}", headers={"x-apikey": VT_KEY}, timeout=15)
         if r.status_code == 404:
             try:
                 requests.post("https://www.virustotal.com/api/v3/urls", headers={"x-apikey": VT_KEY}, data={"url": url}, timeout=15)
                 return (0, "VirusTotal: تم إرسال الرابط للفحص - أول مرة")
-            except Exception: return (0, None)
+            except Exception as e: return (0, f"VirusTotal: خطأ في الاتصال {e}")
         if r.status_code != 200: return (0, None)
         s = r.json()["data"]["attributes"]["last_analysis_stats"]
         mal = s.get("malicious",0)+s.get("suspicious",0)
