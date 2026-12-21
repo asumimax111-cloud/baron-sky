@@ -87,6 +87,7 @@ def scan():
     if not request.args.get("owner"): return head("<div class='card'><h2>🚨 علم على 'أنا صاحب الموقع' أول</h2></div>")
     HISTORY.setdefault(session["user"],[]).append((datetime.datetime.datetime.now().strftime("%H:%M"), url, f"{score}/100"))
     score, reasons = deep_scan(url)
+    score, reasons = deep_scan(url)
     return head(f"<div class='card gold'><div style='font-size:50px;color:#22c55e'>{score}/100 ✅</div><h2>مبروك، موقعك نضيف!</h2><p>{url}</p><p>{reasons}</p></div>")
 @app.route("/shield")
 def shield():
@@ -110,6 +111,7 @@ def complaint():
         typ=request.form.get("type","شكوى"); msg=request.form.get("msg","")
         MESSAGES.append((datetime.datetime.datetime.now().strftime("%H:%M"), session.get("name"), typ, msg))
         score, reasons = deep_scan(url)
+    score, reasons = deep_scan(url)
     return head(f"<div class='card gold'><h2>✅ وصلت يا {session.get('name')}!</h2><p>شكواك: {typ} - وصلت</p></div>", "contact")
     return head(f"<h2>📩 شكوى - للأعضاء بس يا {session.get('name')}</h2><div class='card'><form method='POST'><select name='type'><option>شكوى - فحص غلط</option><option>شكوى - التطبيق وقف</option><option>اقتراح - فكرة جديدة</option></select><textarea name='msg' placeholder='اكتب شكواك هنا...' rows='4'></textarea><button class='btn btn-gold'>ابعت الشكوى</button></form></div>", "contact")
 
