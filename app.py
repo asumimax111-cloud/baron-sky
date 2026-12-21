@@ -1,3 +1,4 @@
+import sqlite3, hashlib, requests
 from flask import Flask, request, redirect, session
 import datetime, hashlib, os
 app = Flask(__name__)
@@ -9,11 +10,38 @@ CSS="<style>body{margin:0;background:#050B1E;color:#fff;font-family:sans-serif;t
 def head(t, a="home"):
     u=session.get("user","")
     top=f"<div style='max-width:520px;margin:auto;display:flex;justify-content:space-between;padding:14px 0'><div style='display:flex;align-items:center;gap:8px'><div style='font-size:34px;line-height:1'>🦅</div><div style='line-height:0.9;text-align:right'><b style='font-size:30px;letter-spacing:1px'>BARON <span style='color:#FFD700'>SKY</span> 🛡️</b><br><small style='color:#B9C6FF;font-size:11px'>حارسك الشخصي 👑</small></div></div><div><a href='/logout' style='color:#FFD700'>خروج</a></div></div>" if u else f"<div style='max-width:520px;margin:auto;display:flex;justify-content:space-between;padding:14px 0'><div style='display:flex;align-items:center;gap:8px'><div style='font-size:34px;line-height:1'>🦅</div><div style='line-height:0.9;text-align:right'><b style='font-size:30px;letter-spacing:1px'>BARON <span style='color:#FFD700'>SKY</span> 🛡️</b><br><small style='color:#B9C6FF;font-size:11px'>حارسك الشخصي 👑</small></div></div><div><a href='/login' style='color:#FFD700'>دخول</a></div></div>"
-    nav=f"<div class='nav'><a href='/'>🏠 الرئيسية</a><a href='/shield'>🛡️ الدرع</a><a href='/dashboard'>📊فحوصاتي</a><a href='/contact'>📞تواصل</a><a href='javascript:t()' style='font-size:11px'>☀️ / 🌙</a></div>"
+    nav=f"<div class='nav'><a href='/'>🏠 الرئيسية</a><a href='/shield'>🛡️ الدرع</a><a href='/dashboard'>📊فحوصاتي</a><a href='<div class='card'><h3>فحص ملف - جديد</h3><form action='/upload' method='POST' enctype='multipart/form-data'><input type='file' name='file' required><button class='btn btn-blue'>ارفع وافحص الملف</button></form></div><div class='card'><a href='/history'><button class='btn btn-blue'>فحوصاتي - قاعدة البيانات</button></a></div><br><a href='/contact'>📞تواصل</a><a href='javascript:t()' style='font-size:11px'>☀️ / 🌙</a></div>"
     return f"<html dir='rtl'><head><meta name='viewport' content='width=device-width, initial-scale=1'>{CSS}</head><body>{top}{t}{nav}</body></html>"
 def need():
     if "user" not in session: return redirect("/login")
     return None
+
+DB = "baron.db"
+def init_db():
+    c = sqlite3.connect(DB)
+    c.execute("CREATE TABLE IF NOT EXISTS scans(url TEXT PRIMARY KEY, score INTEGER, reason TEXT, time TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS files(hash TEXT PRIMARY KEY, name TEXT, score INTEGER, time TEXT)")
+    c.commit(); c.close()
+init_db()
+def deep_scan(url):
+    if not url.startswith("http"): url = "http://" + url
+    score = 100; reasons = []
+    c = sqlite3.connect(DB); r = c.execute("SELECT score,reason FROM scans WHERE url=?", (url,)).fetchone(); c.close()
+    if r: return r[0], "من قاعدة بياناتنا: " + r[1]
+    bad = ["login","verify","free-money","gift","wallet","confirm","secure-update",".tk",".ml","bit.ly"]
+    for b in bad:
+        if b in url.lower(): score -= 10; reasons.append(f"كلمة مشبوهة: {b}")
+    try:
+        res = requests.get(url, timeout=5, headers={"User-Agent":"Mozilla/5.0"})
+        soup = BeautifulSoup(res.text, "html.parser")
+        if soup.find("input", {"type":"password"}): score -= 25; reasons.append("فيه نموذج بيطلب كلمة سر!")
+        if len(res.history) > 1: score -= 15; reasons.append("بيحولك لرابط تاني")
+    except: reasons.append("ما قدرنا نفتح الصفحة")
+    score = max(0, min(100, score))
+    if not reasons: reasons = ["الرابط نظيف"]
+    c = sqlite3.connect(DB); c.execute("INSERT OR REPLACE INTO scans VALUES(?,?,?,?)", (url, score, " | ".join(reasons), datetime.now().strftime("%H:%M"))); c.commit(); c.close()
+    return score, " | ".join(reasons)
+
 @app.route("/")
 def home():
     if "user" not in session:
@@ -68,4 +96,27 @@ def complaint():
         MESSAGES.append((datetime.datetime.now().strftime("%H:%M"), session.get("name"), typ, msg))
         return head(f"<div class='card gold'><h2>✅ وصلت يا {session.get('name')}!</h2><p>شكواك: {typ} - وصلت</p></div>", "contact")
     return head(f"<h2>📩 شكوى - للأعضاء بس يا {session.get('name')}</h2><div class='card'><form method='POST'><select name='type'><option>شكوى - فحص غلط</option><option>شكوى - التطبيق وقف</option><option>اقتراح - فكرة جديدة</option></select><textarea name='msg' placeholder='اكتب شكواك هنا...' rows='4'></textarea><button class='btn btn-gold'>ابعت الشكوى</button></form></div>", "contact")
+
+@app.route("/upload", methods=["POST"])
+def upload():
+    if "user" not in session: return redirect("/login")
+    f=request.files.get("file")
+    if not f: return "ما رفعت ملف"
+    data=f.read(); h=hashlib.sha256(data).hexdigest()
+    score=100; reasons=[]
+    c=sqlite3.connect(DB); r=c.execute("SELECT score FROM files WHERE hash=?", (h,)).fetchone(); c.close()
+    if r: score=r[0]; reasons.append("اتفحص قبل كده عندنا")
+    else:
+        if f.filename.lower().endswith((".apk",".exe",".bat")): score-=20; reasons.append("ملف تنفيذي")
+        if b"eval(" in data or b"base64" in data: score-=20; reasons.append("فيه كود مشفر")
+        if not reasons: reasons.append("ما لقينا كود ضار")
+        c=sqlite3.connect(DB); c.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?)",(h,f.filename,score,datetime.now().strftime("%H:%M"))); c.commit(); c.close()
+    return head("فحص ملف")+f"<div class='card'><h2>{f.filename}</h2><div style='font-size:40px'>{score}/100</div><p>{' | '.join(reasons)}</p><p>البصمة: {h[:16]}...</p><a href='/dash'><button class='btn btn-gold'>رجوع</button></a></div>"
+@app.route("/history")
+def history():
+    if "user" not in session: return redirect("/login")
+    c=sqlite3.connect(DB); rows=c.execute("SELECT url,score,time FROM scans ORDER BY rowid DESC LIMIT 20").fetchall(); c.close()
+    rows_html="".join([f"<p>{t} - {u} - {s}/100</p>" for u,s,t in rows]) or "<p>ما في فحص لسه</p>"
+    return head("فحوصاتي")+f"<div class='card'><h2>فحوصاتي</h2>{rows_html}</div>"
+
 if __name__=="__main__": app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
