@@ -1,0 +1,8 @@
+*.log
+token.txt
+v*.py
+p*.py
+fix*.py
+*.bak
+*.GOOD
+__pycache__/
