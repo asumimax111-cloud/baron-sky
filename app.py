@@ -54,6 +54,24 @@ def deep_scan(url):
     if score >= 85: reasons.insert(0, 'آمن - فحص عميق حقيقي')
     elif score >= 60: reasons.insert(0, 'حذر - فيه علامات مشبوهة')
     else: reasons.insert(0, 'خطير - ما تدخل وما تكتب بياناتك')
+    try:
+        from extra import check_ssl_age, check_google_safe
+        _ok, _sdays, _age, _dom = check_ssl_age(url)
+        if _age != -1:
+            if _age < 90:
+                score -= 25
+                reasons.append(f"عمر الدومين {_age} يوم فقط - جديد ومشبوه")
+            elif _age < 365:
+                score -= 5
+                reasons.append(f"عمر الدومين {_age} يوم")
+            else:
+                reasons.append(f"عمر الدومين {_age} يوم - قديم وموثوق")
+        _g = check_google_safe(url)
+        reasons.append(_g)
+        if "خطر" in _g:
+            score -= 50
+    except Exception:
+        pass
     return score, reasons
 
 @app.route('/')
