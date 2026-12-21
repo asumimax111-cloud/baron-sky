@@ -103,7 +103,7 @@ def scan():
     if r: return r
     url=request.args.get("url","http://127.0.0.1:6001")
     if not request.args.get("owner"): return head("<div class='card'><h2>🚨 علم على 'أنا صاحب الموقع' أول</h2></div>")
-    HISTORY.setdefault(session["user"],[]).append((datetime.datetime.datetime.now().strftime("%H:%M"), url, f"{score}/100"))
+    HISTORY.setdefault(session["user"],[]).append((datetime.datetime.now().strftime("%H:%M"), url, f"{score}/100"))
     score, reasons = deep_scan(url)
     score, reasons = deep_scan(url)
     return head(f"<div class='card gold'><div style='font-size:50px;color:#22c55e'>{score}/100 ✅</div><h2>مبروك، موقعك نضيف!</h2><p>{url}</p><p>{reasons}</p></div>")
@@ -127,7 +127,7 @@ def complaint():
     if r: return redirect("/login")
     if request.method=="POST":
         typ=request.form.get("type","شكوى"); msg=request.form.get("msg","")
-        MESSAGES.append((datetime.datetime.datetime.now().strftime("%H:%M"), session.get("name"), typ, msg))
+        MESSAGES.append((datetime.datetime.now().strftime("%H:%M"), session.get("name"), typ, msg))
         score, reasons = deep_scan(url)
     score, reasons = deep_scan(url)
     return head(f"<div class='card gold'><h2>✅ وصلت يا {session.get('name')}!</h2><p>شكواك: {typ} - وصلت</p></div>", "contact")
@@ -146,7 +146,7 @@ def upload():
         if f.filename.lower().endswith((".apk",".exe",".bat")): score-=20; reasons.append("ملف تنفيذي")
         if b"eval(" in data or b"base64" in data: score-=20; reasons.append("فيه كود مشفر")
         if not reasons: reasons.append("ما لقينا كود ضار")
-        c=sqlite3.connect(DB); c.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?)",(h,f.filename,score,datetime.datetime.datetime.now().strftime("%H:%M"))); c.commit(); c.close()
+        c=sqlite3.connect(DB); c.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?)",(h,f.filename,score,datetime.datetime.now().strftime("%H:%M"))); c.commit(); c.close()
     return head("فحص ملف")+f"<div class='card'><h2>{f.filename}</h2><div style='font-size:40px'>{score}/100</div><p>{' | '.join(reasons)}</p><p>البصمة: {h[:16]}...</p><a href='/dash'><button class='btn btn-gold'>رجوع</button></a></div>"
 @app.route("/history")
 def history():
