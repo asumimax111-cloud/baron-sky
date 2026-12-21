@@ -3,7 +3,7 @@ import datetime, hashlib, os
 app = Flask(__name__)
 app.secret_key="baron-22"
 USERS={}; HISTORY={}; MESSAGES=[]
-WHATSAPP="249912345678"; EMAIL="baron@baronsky.com"
+WHATSAPP="249908797264"; EMAIL="baronsky.sd@gmail.com"
 def hp(p): return hashlib.sha256(p.encode()).hexdigest()
 CSS="<style>body{margin:0;background:#050B1E;color:#fff;font-family:sans-serif;text-align:center;padding:0 14px 90px}body.light{background:#F6F7FF;color:#0A1430}.card{background:rgba(255,255,255,0.08);border:1px solid #ffffff22;border-radius:20px;padding:18px;margin:14px auto;max-width:520px;text-align:right}body.light .card{background:#fff}.card.gold{border:1px solid #FFD700}.btn{width:100%;padding:14px;border:none;border-radius:14px;font-weight:bold;font-size:16px}input,textarea,select{width:100%;padding:14px;border-radius:14px;border:1px solid #333;background:#0A1430;color:#fff;margin:6px 0}body.light input,body.light textarea,body.light select{background:#fff;color:#000}.btn-gold{background:#FFD700}.btn-blue{background:#00BFFF}.btn-green{background:#25D366}.btn-white{background:#fff}.nav{position:fixed;bottom:0;left:0;right:0;background:#080F28;display:flex;padding:10px;max-width:520px;margin:auto}body.light .nav{background:#fff}.nav a{flex:1;color:#B9C6FF;text-decoration:none;font-size:12px}</style><script>function t(){document.body.classList.toggle('light');localStorage.setItem('th',document.body.classList.contains('light')?'l':'d')}window.onload=function(){if(localStorage.getItem('th')=='l')document.body.classList.add('light')}</script>"
 def head(t, a="home"):
