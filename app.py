@@ -23,6 +23,47 @@ def init_db():
     c.execute("CREATE TABLE IF NOT EXISTS files(hash TEXT PRIMARY KEY, name TEXT, score INTEGER, time TEXT)")
     c.commit(); c.close()
 init_db()
+
+import os, base64
+VT_KEY = os.environ.get("VT_API_KEY","")
+
+def check_virustotal(url):
+    try:
+        if not VT_KEY: return (0, None)
+        uid = base64.urlsafe_b64encode(url.encode()).decode().strip("=")
+        r = requests.get(f"https://www.virustotal.com/api/v3/urls/{uid}", headers={"x-apikey": VT_KEY}, timeout=15)
+        if r.status_code != 200: return (0, None)
+        s = r.json()["data"]["attributes"]["last_analysis_stats"]
+        mal = s.get("malicious",0)+s.get("suspicious",0)
+        if mal >= 5: return (50, f"VirusTotal: {mal} محرك قال خطير")
+        if mal >= 1: return (25, f"VirusTotal: {mal} محرك شك فيه")
+        return (0, "VirusTotal: نضيف عند 70+ محرك")
+    except Exception: return (0, None)
+
+def check_openphish(url):
+    try:
+        r = requests.get("https://openphish.com/feed.txt", timeout=15)
+        if url in r.text or url.rstrip("/")+ "\n" in r.text:
+            return (50, "OpenPhish: موجود في قائمة التصيد العالمية")
+        return (0, None)
+    except Exception: return (0, None)
+
+def check_page_content(url):
+    try:
+        r = requests.get(url, timeout=10, headers={"User-Agent":"Mozilla/5.0"})
+        html = r.text.lower()
+        pen = 0; msgs=[]
+        if 'type="password"' in html or "type='password'" in html:
+            pen += 15; msgs.append("الصفحة فيها فورم كلمة سر")
+        for brand in ["facebook","instagram","whatsapp","paypal","binance","bank"]:
+            if brand in html and brand not in url.lower():
+                pen += 25; msgs.append(f"الصفحة بتقلد {brand} لكن الدومين مختلف - تصيد!")
+                break
+        if pen: return (pen, " | ".join(msgs))
+        return (0, None)
+    except Exception: return (0, None)
+
+
 def deep_scan(url):
     import socket, ssl, urllib.request, re, ipaddress
     from urllib.parse import urlparse
