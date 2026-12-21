@@ -118,6 +118,10 @@ def deep_scan(url):
             score -= 50
     except Exception:
         pass
+    for _pen, _msg in [check_virustotal(url), check_openphish(url), check_page_content(url)]:
+        if _msg:
+            score = max(0, score - _pen)
+            reasons.append(_msg)
     return score, reasons
 
 @app.route('/')
