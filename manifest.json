@@ -1,0 +1,16 @@
+{
+  "name": "BARON SKY - فحص الروابط",
+  "short_name": "BARON SKY",
+  "description": "افحص أي رابط قبل ما تفتحو - حماية من التصيد والاحتيال",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1533/1533890.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
