@@ -32,6 +32,11 @@ def check_virustotal(url):
         if not VT_KEY: return (0, None)
         uid = base64.urlsafe_b64encode(url.encode()).decode().strip("=")
         r = requests.get(f"https://www.virustotal.com/api/v3/urls/{uid}", headers={"x-apikey": VT_KEY}, timeout=15)
+        if r.status_code == 404:
+            try:
+                requests.post("https://www.virustotal.com/api/v3/urls", headers={"x-apikey": VT_KEY}, data={"url": url}, timeout=15)
+                return (0, "VirusTotal: تم إرسال الرابط للفحص - أول مرة")
+            except Exception: return (0, None)
         if r.status_code != 200: return (0, None)
         s = r.json()["data"]["attributes"]["last_analysis_stats"]
         mal = s.get("malicious",0)+s.get("suspicious",0)
